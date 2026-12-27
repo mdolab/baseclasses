@@ -181,7 +181,7 @@ class BaseRegTest:
 
     def root_add_dict(self, name, d, **kwargs):
         r"""
-        Only write from the root proc
+        Only write from the root proc. When testing, keys must match the reference at every level.
 
         Parameters
         ----------
@@ -353,16 +353,26 @@ class BaseRegTest:
             db[dict_name] = {}
         elif dict_name not in db.keys():
             raise ValueError(f"The key '{dict_name}' was not found in the reference file!")
+        elif not isinstance(db[dict_name], dict):
+            raise AssertionError(f"Expected a dictionary in the reference for {full_name}.")
+        else:
+            reference = db[dict_name]
+            missing = reference.keys() - d.keys()
+            unexpected = d.keys() - reference.keys()
+            if missing or unexpected:
+                raise AssertionError(
+                    f"Key mismatch for {full_name}: missing {sorted(missing)}, unexpected {sorted(unexpected)}"
+                )
 
         for key in sorted(d.keys()):
-            full_name = f"{full_name}: {key}"
+            key_name = f"{full_name}: {key}"
             if isinstance(d[key], bool):
-                self._add_values(key, int(d[key]), rtol=rtol, atol=atol, db=db[dict_name], full_name=full_name)
+                self._add_values(key, int(d[key]), rtol=rtol, atol=atol, db=db[dict_name], full_name=key_name)
             elif isinstance(d[key], dict):
                 # do some good ol' fashion recursion
-                self._add_dict(key, d[key], full_name, rtol=rtol, atol=atol, db=db[dict_name])
+                self._add_dict(key, d[key], key_name, rtol=rtol, atol=atol, db=db[dict_name])
             else:
-                self._add_values(key, d[key], rtol=rtol, atol=atol, db=db[dict_name], full_name=full_name)
+                self._add_values(key, d[key], rtol=rtol, atol=atol, db=db[dict_name], full_name=key_name)
 
 
 # This strategy of dealing with error propagation to multiple procs is taken directly form openMDAO.utils;

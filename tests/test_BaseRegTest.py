@@ -121,6 +121,24 @@ class TestBaseRegTest(unittest.TestCase):
         handler = BaseRegTest(self.ref_file, train=False)
         self.regression_test_root(handler)
 
+    def test_root_add_dict_checks_keys_at_each_level(self):
+        self.ref_file = os.path.join(baseDir, "test_dict_keys.ref")
+        with BaseRegTest(self.ref_file, train=True) as handler:
+            handler.root_add_dict("results", {"a": 1, "b": {"x": 2, "y": 3}})
+
+        with BaseRegTest(self.ref_file) as handler:
+            handler.root_add_dict("results", {"b": {"y": 3, "x": 2}, "a": 1})
+            # Other MPI ranks receive a RuntimeError when the root raises.
+            for values, message in [
+                ({"a": 1}, "results.*missing.*b"),
+                ({"a": {}, "b": {"x": 2, "y": 3}}, "Expected a dictionary.*results: a"),
+                ({"a": 1, "b": {"x": 2}}, "results: b.*missing.*y"),
+                ({"a": 1, "b": {"x": 2, "y": 3}, "c": 4}, "results.*unexpected.*c"),
+            ]:
+                with self.subTest(values=values):
+                    with self.assertRaisesRegex((AssertionError, RuntimeError), message):
+                        handler.root_add_dict("results", values)
+
     @require_mpi
     def test_train_then_test_par(self):
         """
