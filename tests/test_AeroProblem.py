@@ -62,6 +62,21 @@ class TestAeroProblem(unittest.TestCase):
             else:
                 self.ap.addDV(dv, self.DVs[dv]["value"], name=self.DVs[dv]["name"])
 
+    def test_unknown_keyword(self):
+        with self.assertRaisesRegex(TypeError, "xref"):
+            AeroProblem("wing", mach=0.8, altitude=0.0, xref=0.5)
+
+    def test_reference_and_fluid_keywords(self):
+        ap = AeroProblem("wing", mach=0.8, altitude=0.0, xRef=0.5, gamma=1.35, solverOptions={"solver": {}})
+        self.assertEqual(ap.xRef, 0.5)
+        self.assertEqual(ap.gamma, 1.35)
+        self.assertEqual(ap.solverOptions["solver"], {})
+
+    def test_legacy_funcs_keyword(self):
+        with self.assertWarnsRegex(UserWarning, "evalFuncs"):
+            ap = AeroProblem("wing", mach=0.8, altitude=0.0, funcs=["cl", "cd"])
+        self.assertEqual(ap.evalFuncs, ["cd", "cl"])
+
     def test_addInvalidDV(self):
         """Ensure that an error is raised if we try setting a flight condition DV that wasn't specified in the constructor"""
         for dv in self.invalidDVs:
