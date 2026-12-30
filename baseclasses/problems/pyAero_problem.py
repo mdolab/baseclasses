@@ -95,6 +95,8 @@ class AeroProblem(FluidProperties):
     directly, the other thermodynamic properties (rho, P, T, mu, a)
     are updated accordingly.
 
+    Keyword arguments are case-sensitive. Unknown keywords raise TypeError.
+
     Parameters
     ----------
     name : str
@@ -132,13 +134,13 @@ class AeroProblem(FluidProperties):
     rhat : float. Default is 0.0
         Set the yawing rate coefficient
 
-    degPol : integer. Default is 0
+    degreePol : integer. Default is 0
         Degree of polynomial for prescribed motion. ADflow only
 
     coefPol : array_like. Default is [0.0]
         Coefficients of polynomial motion. ADflow only
 
-    degFourier : integer. Default is 0
+    degreeFourier : integer. Default is 0
         Degree of Fourier coefficient for prescribed motion. ADflow only
 
     omegaFourier : float. Default is 0.0
@@ -162,7 +164,7 @@ class AeroProblem(FluidProperties):
     reynolds : float. Default is None
         Set the Reynolds number
 
-    reynoldslength : float. Default is 1.0
+    reynoldsLength : float. Default is 1.0
         Set the reference length for the Reynolds number calculations
 
     areaRef : float. Default is 1.0
@@ -230,12 +232,6 @@ class AeroProblem(FluidProperties):
     """
 
     def __init__(self, name, **kwargs):
-        # Set basic fluid properties
-        super().__init__(**kwargs)
-
-        # Always have to have the name
-        self.name = name
-
         # These are the parameters that can be simply set directly in
         # the class.
         paras = {
@@ -263,6 +259,21 @@ class AeroProblem(FluidProperties):
             "machRef",
             "machGrid",
         }
+
+        # these are the possible input values
+        possibleInputStates = {"mach", "V", "P", "T", "rho", "altitude", "reynolds", "reynoldsLength"}
+
+        fluidOptions = {"englishUnits", "R", "gamma", "Pr", "SSuthDim", "muSuthDim", "TSuthDim"}
+        supported = paras | possibleInputStates | fluidOptions | {"solverOptions", "evalFuncs", "funcs"}
+        for key in kwargs:
+            if key not in supported:
+                raise TypeError(f"AeroProblem.__init__() got an unexpected keyword argument {key!r}")
+
+        # Set basic fluid properties
+        super().__init__(**kwargs)
+
+        # Always have to have the name
+        self.name = name
 
         # By default everything is None
         for para in paras:
@@ -295,17 +306,11 @@ class AeroProblem(FluidProperties):
         # we cast the set to a sorted list, so that each proc can loop over in the same order
         self.evalFuncs = sorted(self.evalFuncs)
 
-        # these are the possible input values
-        possibleInputStates = {"mach", "V", "P", "T", "rho", "altitude", "reynolds", "reynoldsLength"}
-
-        # turn the kwargs into a set
-        keys = set(kwargs.keys())
-
         # save the initials states
         self.inputs = {}
-        for key in keys:
+        for key, value in kwargs.items():
             if key in possibleInputStates:
-                self.inputs[key] = kwargs[key]
+                self.inputs[key] = value
 
         # full list of states in the class
         self.fullState = {
