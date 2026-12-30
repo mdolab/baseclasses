@@ -353,16 +353,20 @@ class BaseRegTest:
             db[dict_name] = {}
         elif dict_name not in db.keys():
             raise ValueError(f"The key '{dict_name}' was not found in the reference file!")
+        else:
+            missing = sorted(db[dict_name].keys() - d.keys())
+            if missing:
+                raise ValueError(f"Missing keys in '{full_name}': {missing}")
 
         for key in sorted(d.keys()):
-            full_name = f"{full_name}: {key}"
+            child_name = f"{full_name}: {key}"
             if isinstance(d[key], bool):
-                self._add_values(key, int(d[key]), rtol=rtol, atol=atol, db=db[dict_name], full_name=full_name)
+                self._add_values(key, int(d[key]), rtol=rtol, atol=atol, db=db[dict_name], full_name=child_name)
             elif isinstance(d[key], dict):
                 # do some good ol' fashion recursion
-                self._add_dict(key, d[key], full_name, rtol=rtol, atol=atol, db=db[dict_name])
+                self._add_dict(key, d[key], child_name, rtol=rtol, atol=atol, db=db[dict_name])
             else:
-                self._add_values(key, d[key], rtol=rtol, atol=atol, db=db[dict_name], full_name=full_name)
+                self._add_values(key, d[key], rtol=rtol, atol=atol, db=db[dict_name], full_name=child_name)
 
 
 # This strategy of dealing with error propagation to multiple procs is taken directly form openMDAO.utils;

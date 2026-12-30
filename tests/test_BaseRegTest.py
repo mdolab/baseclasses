@@ -121,6 +121,12 @@ class TestBaseRegTest(unittest.TestCase):
         handler = BaseRegTest(self.ref_file, train=False)
         self.regression_test_root(handler)
 
+        # Every reference key must be accounted for, including nested ones.
+        with self.assertRaisesRegex((ValueError, RuntimeError), "simple dictionary.*a"):
+            handler.root_add_dict("simple dictionary", {})
+        with self.assertRaisesRegex((ValueError, RuntimeError), "nested dictionary: a.*c"):
+            handler.root_add_dict("nested dictionary", {"a": {"b": 1.0}})
+
     @require_mpi
     def test_train_then_test_par(self):
         """
